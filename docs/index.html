@@ -1,0 +1,1646 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Hide a quantum-safe signature in a picture, put its fingerprint on any Dogecoin transaction, and let the other person check it was you.">
+<title>QuantumMeme: SUCH QUANTUM! VERY CRYPTO! WOW!</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Comic+Neue:ital,wght@0,700;1,700&family=IBM+Plex+Mono:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#1c1408;
+  --paper:#ffeb85;
+  --card:#fffdf5;
+  --yellow:#ffcf00;
+  --cyan:#00f0ff;
+  --magenta:#ff00aa;
+  --lime:#00e639;
+  --orange:#ff6a00;
+  --purple:#9d00ff;
+  --blue:#0066ff;
+  --red:#ff2a2a;
+  --border:4px solid #1c1408;
+  --shadow:6px 6px 0px #1c1408;
+}
+*{box-sizing:border-box}
+html,body{min-height:100%}
+body{
+  margin:0;
+  background-color:var(--paper);
+  background-image:
+    radial-gradient(#ffcf00 20%, transparent 20%),
+    radial-gradient(#ff8800 20%, transparent 20%);
+  background-position:0 0, 25px 25px;
+  background-size:50px 50px;
+  color:var(--ink);
+  font:700 18px/1.45 "Comic Neue","Comic Sans MS","Chalkboard SE",cursive;
+  overflow-x:hidden;
+}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+img{max-width:100%;display:block}
+a{color:var(--blue);text-decoration:underline;text-decoration-thickness:3px}
+code,.mono,pre{font-family:"IBM Plex Mono",ui-monospace,monospace}
+
+/* Classic 2013 Floating Doge Words Layer */
+.doge-layer{
+  position:fixed;
+  inset:0;
+  pointer-events:none;
+  overflow:hidden;
+  z-index:0;
+}
+.doge-word{
+  position:absolute;
+  font-family:"Comic Neue","Comic Sans MS",cursive;
+  font-weight:700;
+  user-select:none;
+  white-space:nowrap;
+  text-shadow:2px 2px 0 #fff, -2px -2px 0 #fff, 2px -2px 0 #fff, -2px 2px 0 #fff;
+  animation:dogeFloat var(--dur, 4s) ease-in-out infinite alternate;
+}
+
+/* Click-spawned pop words */
+.pop-word{
+  position:fixed;
+  pointer-events:none;
+  z-index:9999;
+  font-family:"Comic Neue","Comic Sans MS",cursive;
+  font-weight:700;
+  font-size:26px;
+  text-shadow:2px 2px 0 #fff, -2px -2px 0 #fff, 2px -2px 0 #fff, -2px 2px 0 #fff;
+  animation:popUp 1.1s cubic-bezier(.17,.89,.32,1.28) forwards;
+}
+
+.wrap{
+  position:relative;
+  z-index:1;
+  max-width:940px;
+  margin:0 auto;
+  padding:24px 18px 80px;
+}
+
+/* Marquee Meme Banner */
+.marquee-bar{
+  background:var(--ink);
+  color:var(--yellow);
+  border:var(--border);
+  border-radius:14px;
+  padding:6px 12px;
+  margin-bottom:18px;
+  overflow:hidden;
+  white-space:nowrap;
+  box-shadow:var(--shadow);
+  font-size:16px;
+}
+.marquee-track{
+  display:inline-block;
+  animation:scrollText 22s linear infinite;
+}
+
+.top{
+  display:flex;
+  gap:16px;
+  align-items:center;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  background:var(--card);
+  border:var(--border);
+  border-radius:20px;
+  padding:14px 20px;
+  margin-bottom:20px;
+  box-shadow:var(--shadow);
+}
+.top-left{display:flex;gap:14px;align-items:center}
+.logo{
+  width:68px;
+  height:68px;
+  border-radius:50%;
+  border:var(--border);
+  background:var(--yellow);
+  animation:wobble 2.5s ease-in-out infinite;
+  cursor:pointer;
+}
+.name{
+  font-size:32px;
+  line-height:1;
+  color:var(--ink);
+  text-shadow:2px 2px 0 var(--yellow);
+}
+.pill{
+  display:inline-block;
+  margin-top:4px;
+  background:var(--lime);
+  border:2px solid var(--ink);
+  border-radius:999px;
+  padding:2px 10px;
+  font-size:14px;
+}
+.hype-btn{
+  background:var(--magenta);
+  color:#fff;
+  border:var(--border);
+  border-radius:999px;
+  padding:10px 16px;
+  box-shadow:4px 4px 0 var(--ink);
+  transition:transform .1s;
+}
+.hype-btn:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--ink)}
+
+/* Stepper */
+.chain{
+  display:flex;
+  align-items:flex-start;
+  list-style:none;
+  margin:0 0 20px;
+  padding:10px 8px;
+  background:var(--card);
+  border:var(--border);
+  border-radius:20px;
+  box-shadow:var(--shadow);
+  overflow-x:auto;
+}
+.chain li{display:flex;align-items:center;flex:1;min-width:110px}
+.chain li:not(:last-child)::after{
+  content:"";
+  flex:1;
+  height:4px;
+  margin:0 6px 20px;
+  background:#ccc;
+  border-radius:99px;
+}
+.chain li.done:not(:last-child)::after{
+  background:var(--lime);
+}
+.chain button{
+  border:0;
+  background:transparent;
+  color:#666;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:6px;
+  min-width:76px;
+  padding:0;
+}
+.chain button b{
+  width:38px;
+  height:38px;
+  border-radius:50%;
+  display:grid;
+  place-items:center;
+  background:#eee;
+  border:3px solid var(--ink);
+  font-size:16px;
+}
+.chain li.on button{color:var(--ink)}
+.chain li.on button b{
+  background:var(--yellow);
+  transform:scale(1.15) rotate(-5deg);
+  box-shadow:3px 3px 0 var(--ink);
+}
+.chain li.done button{color:var(--ink)}
+.chain li.done button b{
+  background:var(--lime);
+}
+.chain button:disabled{cursor:not-allowed;opacity:.45}
+.chain button span{font-size:14px}
+
+/* Main Card Stage */
+.stage{
+  background:var(--card);
+  border:var(--border);
+  border-radius:24px;
+  padding:26px 24px 22px;
+  box-shadow:8px 8px 0 var(--ink);
+  min-height:320px;
+  position:relative;
+}
+.stage h1{font-size:34px;line-height:1.1;margin:0 0 10px}
+.stage h2{font-size:30px;line-height:1.15;margin:0 0 10px}
+.lede{margin:0 0 16px;color:#3d321c;font-size:19px}
+
+.badge-strip{
+  display:flex;
+  gap:8px;
+  flex-wrap:wrap;
+  margin-bottom:14px;
+}
+.meme-tag{
+  padding:4px 12px;
+  border:2px solid var(--ink);
+  border-radius:999px;
+  font-size:14px;
+  box-shadow:2px 2px 0 var(--ink);
+}
+
+.teach{display:grid;gap:12px;margin:14px 0}
+.teach div{
+  background:#fff7d6;
+  border:3px solid var(--ink);
+  border-radius:16px;
+  padding:14px 16px;
+  box-shadow:4px 4px 0 var(--ink);
+}
+.teach b{
+  background:var(--yellow);
+  padding:1px 6px;
+  border-radius:6px;
+  border:2px solid var(--ink);
+  display:inline-block;
+  margin-bottom:4px;
+}
+
+.mini{display:flex;align-items:center;gap:10px;margin:16px 0;flex-wrap:wrap}
+.mini span{
+  background:var(--cyan);
+  border:3px solid var(--ink);
+  border-radius:999px;
+  padding:8px 14px;
+  box-shadow:3px 3px 0 var(--ink);
+}
+.mini span:nth-child(3){background:var(--yellow)}
+.mini span:nth-child(5){background:var(--lime)}
+.mini i{
+  width:42px;
+  height:6px;
+  border-radius:99px;
+  background:var(--ink);
+  position:relative;
+  overflow:hidden;
+}
+.mini i::after{
+  content:"";
+  position:absolute;
+  top:-3px;
+  width:12px;
+  height:12px;
+  border-radius:50%;
+  background:var(--magenta);
+  animation:packet 1.2s linear infinite;
+}
+
+.honest{
+  background:#e6f7ff;
+  border:3px dashed var(--ink);
+  border-radius:16px;
+  padding:12px 16px;
+  margin-top:14px;
+}
+
+.drop{
+  border:4px dashed var(--ink);
+  background:#fff6cc;
+  border-radius:20px;
+  min-height:130px;
+  display:grid;
+  place-items:center;
+  text-align:center;
+  padding:18px;
+  cursor:pointer;
+  transition:transform .15s, background .15s;
+}
+.drop.drag,.drop:hover{
+  background:var(--cyan);
+  transform:scale(1.01) rotate(-0.5deg);
+}
+.drop strong{font-size:21px;display:block}
+.drop span{display:block;color:#3d321c;font-size:16px;margin-top:4px}
+input[type=file]{display:none}
+
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:16px}
+.btn{
+  border:3px solid var(--ink);
+  background:var(--yellow);
+  color:var(--ink);
+  padding:12px 20px;
+  font-weight:700;
+  font-size:18px;
+  border-radius:999px;
+  box-shadow:4px 4px 0 var(--ink);
+  transition:transform .08s, box-shadow .08s;
+}
+.btn:hover:not(:disabled){
+  transform:translate(-1px,-1px) rotate(-1deg);
+  box-shadow:5px 5px 0 var(--ink);
+}
+.btn:active:not(:disabled){
+  transform:translate(3px,3px);
+  box-shadow:1px 1px 0 var(--ink);
+}
+.btn.ghost{background:#fff}
+.btn.wow-action{background:var(--lime)}
+.btn:disabled{background:#ddd;color:#777;border-color:#888;box-shadow:none;cursor:not-allowed}
+
+.nets{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}
+.nets button{
+  border:3px solid var(--ink);
+  background:#fff;
+  color:var(--ink);
+  padding:14px;
+  font-weight:700;
+  border-radius:16px;
+  box-shadow:4px 4px 0 var(--ink);
+}
+.nets button.on{
+  background:var(--cyan);
+  transform:translate(-2px,-2px);
+  box-shadow:6px 6px 0 var(--ink);
+}
+
+.addr{
+  font:700 18px/1.35 "IBM Plex Mono",monospace;
+  word-break:break-all;
+  background:#fff6cc;
+  border:3px solid var(--ink);
+  border-radius:14px;
+  padding:14px;
+  margin:10px 0;
+}
+.secret{
+  font:600 14px/1.4 "IBM Plex Mono",monospace;
+  word-break:break-all;
+  border-radius:14px;
+  border:3px solid var(--ink);
+  background:#1c1408;
+  color:var(--yellow);
+  padding:12px;
+}
+
+label.field{display:block;font-weight:700;margin:16px 0 6px;font-size:19px}
+.textinput,textarea{
+  width:100%;
+  border:3px solid var(--ink);
+  background:#fff;
+  color:var(--ink);
+  padding:12px;
+  border-radius:14px;
+  outline:none;
+  box-shadow:3px 3px 0 var(--ink);
+}
+.textinput:focus,textarea:focus{background:#fffdf0}
+
+.frame{
+  width:min(100%,240px);
+  aspect-ratio:1;
+  border-radius:20px;
+  border:4px solid var(--ink);
+  background:#fff;
+  overflow:hidden;
+  margin-top:14px;
+  box-shadow:5px 5px 0 var(--ink);
+}
+.frame img{width:100%;height:100%;object-fit:contain}
+.meta{color:#4a3e28;font-size:15px;margin-top:6px}
+
+.warn{border-radius:14px;border:3px solid var(--ink);background:#ff9e9e;color:var(--ink);padding:12px 14px;margin-top:12px}
+.note,.oknote{border-radius:14px;border:3px solid var(--ink);padding:12px 14px;margin-top:12px}
+.oknote{background:var(--lime)}
+.note{background:var(--cyan)}
+
+.status{margin-top:12px;padding:12px 14px;border-radius:14px;border:3px solid var(--ink);display:none}
+.status.show{display:block}
+.status.ok{background:var(--lime)}
+.status.bad{background:#ff9e9e}
+.status.info{background:var(--cyan)}
+
+pre{
+  margin:8px 0;
+  padding:14px;
+  border-radius:14px;
+  border:3px solid var(--ink);
+  background:#1c1408;
+  color:var(--yellow);
+  overflow:auto;
+  font-size:13px;
+  line-height:1.45;
+  white-space:pre-wrap;
+  word-break:break-all;
+}
+
+/* Live Stamp Progress Log */
+.stamp-log{
+  display:grid;
+  gap:6px;
+  margin-top:14px;
+  padding:12px;
+  background:#fff6cc;
+  border:3px solid var(--ink);
+  border-radius:16px;
+}
+.stamp-log div{display:flex;align-items:center;gap:10px;opacity:.45}
+.stamp-log div.now{opacity:1;color:var(--blue)}
+.stamp-log div.did{opacity:1;color:#0b6e24}
+.stamp-log i{
+  font-style:normal;
+  width:24px;
+  height:24px;
+  border-radius:50%;
+  border:2px solid var(--ink);
+  background:#fff;
+  display:grid;
+  place-items:center;
+  font-size:13px;
+}
+.stamp-log div.did i{background:var(--lime)}
+.stamp-log div.now i{background:var(--yellow);animation:wobble .6s infinite}
+
+.check{display:grid;grid-template-columns:32px 1fr;gap:10px;padding:8px 0;align-items:center}
+.mark{
+  width:32px;
+  height:32px;
+  border-radius:50%;
+  border:3px solid var(--ink);
+  display:grid;
+  place-items:center;
+  font-weight:700;
+  background:#eee;
+}
+.mark.pass{background:var(--lime)}
+.mark.fail{background:#ff6b6b}
+
+.verdict{
+  border-radius:18px;
+  border:4px solid var(--ink);
+  padding:16px;
+  font-weight:700;
+  font-size:24px;
+  line-height:1.25;
+  margin:14px 0;
+  box-shadow:5px 5px 0 var(--ink);
+}
+.verdict.pass{background:var(--yellow)}
+.verdict.fail{background:#ff8a8a}
+
+details{
+  border-radius:16px;
+  border:3px solid var(--ink);
+  margin-top:12px;
+  background:#fff9e0;
+  overflow:hidden;
+}
+summary{cursor:pointer;font-weight:700;padding:12px 14px;background:#ffe98a}
+details .inner{padding:12px 14px 14px}
+
+.nav{
+  display:flex;
+  justify-content:space-between;
+  gap:10px;
+  margin-top:22px;
+  padding-top:16px;
+  border-top:3px dashed var(--ink);
+}
+.footer{
+  margin-top:20px;
+  text-align:center;
+  background:var(--card);
+  border:3px solid var(--ink);
+  border-radius:16px;
+  padding:12px;
+  font-size:15px;
+  box-shadow:4px 4px 0 var(--ink);
+}
+.node-links{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.node-links a{background:#fff;border:3px solid var(--ink);border-radius:999px;padding:6px 12px;font-weight:700;box-shadow:3px 3px 0 var(--ink);text-decoration:none}
+.footer .node-links{justify-content:center;margin:10px 0 0}
+
+:focus-visible{outline:4px solid var(--magenta);outline-offset:3px}
+[hidden]{display:none !important}
+
+@keyframes dogeFloat{
+  0%{transform:translate(0,0) rotate(var(--rot, -6deg)) scale(1)}
+  100%{transform:translate(var(--dx, 14px), var(--dy, -18px)) rotate(calc(var(--rot, -6deg) + 8deg)) scale(1.07)}
+}
+@keyframes popUp{
+  0%{opacity:1;transform:translate(-50%,-50%) scale(.4) rotate(-15deg)}
+  40%{opacity:1;transform:translate(-50%,-110%) scale(1.25) rotate(8deg)}
+  100%{opacity:0;transform:translate(-50%,-180%) scale(1) rotate(-4deg)}
+}
+@keyframes wobble{
+  0%,100%{transform:rotate(-4deg)}
+  50%{transform:rotate(5deg)}
+}
+@keyframes scrollText{
+  0%{transform:translateX(0)}
+  100%{transform:translateX(-50%)}
+}
+@keyframes packet{from{left:-12px}to{left:100%}}
+
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none !important}}
+@media(max-width:720px){
+  .stage h1{font-size:27px}
+  .nets{grid-template-columns:1fr}
+  .wrap{padding:14px 10px 48px}
+}
+</style>
+</head>
+<body>
+
+<!-- Floating 2013/2014 Doge Words -->
+<div class="doge-layer" id="dogeLayer" aria-hidden="true"></div>
+
+<div class="wrap">
+  <div class="marquee-bar" aria-hidden="true">
+    <div class="marquee-track">
+      ★ SUCH QUANTUM ★ VERY LATTICE ★ MUCH ML-DSA-65 ★ SO POST-QUANTUM ★ WOW SHOR ALGORITHM DEFEATED ★ MANY BYTES IN PIXELS ★ NO QUANTUM FUD ★ VERY DOGE ★ SUCH CRYPTOGRAPHY ★ &nbsp;&nbsp;&nbsp;
+      ★ SUCH QUANTUM ★ VERY LATTICE ★ MUCH ML-DSA-65 ★ SO POST-QUANTUM ★ WOW SHOR ALGORITHM DEFEATED ★ MANY BYTES IN PIXELS ★ NO QUANTUM FUD ★ VERY DOGE ★ SUCH CRYPTOGRAPHY ★
+    </div>
+  </div>
+
+  <header class="top">
+    <div class="top-left">
+      <img class="logo" id="dogeLogo" src="dogecoin-logo.png" alt="Dogecoin" title="Boop the Doge!">
+      <div>
+        <div class="name">QuantumMeme 🐶⚛️</div>
+        <div class="pill" id="libPill">Loading…</div>
+      </div>
+    </div>
+    <button type="button" class="hype-btn" id="moreDogeBtn">✨ More Wow!</button>
+  </header>
+
+  <ol class="chain" id="stepRail">
+    <li><button type="button" data-step="0"><b>1</b><span>Much Learn</span></button></li>
+    <li><button type="button" data-step="1"><b>2</b><span>Such Meme</span></button></li>
+    <li><button type="button" data-step="2"><b>3</b><span>Very Key</span></button></li>
+    <li><button type="button" data-step="3"><b>4</b><span>So Proof</span></button></li>
+    <li><button type="button" data-step="4"><b>5</b><span>Attach Tx</span></button></li>
+    <li><button type="button" data-step="5"><b>6</b><span>Wow Check</span></button></li>
+  </ol>
+
+  <div class="stage">
+    <section data-panel="0">
+      <div class="badge-strip">
+        <span class="meme-tag" style="background:#ff00aa;color:#fff">such parody</span>
+        <span class="meme-tag" style="background:#00f0ff">much 2013 vibes</span>
+        <span class="meme-tag" style="background:#00e639">very quantum-safe</span>
+        <span class="meme-tag" style="background:#ffcf00">wow</span>
+      </div>
+      <h1>A quantum proof on a normal Dogecoin payment.</h1>
+      <p class="lede">Big serious blockchains write 40-page quantum roadmaps. Doge puts 3,309 bytes of post-quantum math inside a JPEG-free meme. Read once to unlock the magic!</p>
+      <div class="mini" aria-hidden="true"><span>🖼️ Meme Picture</span><i></i><span>🧬 80-Byte Fingerprint</span><i></i><span>🚀 Doge Transaction</span></div>
+      <div class="teach">
+        <div><b>1. Much big signature!</b> ML-DSA-65 is a signature quantum computers cannot forge. It is 3,309 bytes, way too chunky for normal Dogecoin script.</div>
+        <div><b>2. Very tiny fingerprint!</b> Based on the <a href="https://github.com/edtubbs/libdogecoin/blob/0.1.5-dev-pqc-carrier/doc/spec/bip-post-quantum-signature-commitments.mediawiki" target="_blank" rel="noopener">post-quantum commitment proposal</a>, any normal payment adds one tiny <code>OP_RETURN</code> data output (80 bytes). <a href="https://github.com/dogecoin/dogecoin" target="_blank" rel="noopener">Dogecoin Core</a> and <a href="https://dogego.org" target="_blank" rel="noopener">DogeGo</a> both relay it. Neither one looks inside it.</div>
+        <div><b>3. Such steganography!</b> Instead of bloating the blockchain, we hide the full quantum signature inside the quietest bits of a Doge meme. You send the PNG to your fren.</div>
+        <div><b>4. Wow instant verify!</b> Your fren drops the PNG here, pastes the transaction data, and proves 100% that your Doge address created this quantum proof.</div>
+      </div>
+      <p class="honest"><strong>Honest Doge Note:</strong> Coins still spend with classic ECDSA today (Step 1 of the proposal). Consensus enforcement comes later. Right now you can flex quantum-resistant proofs on-chain!</p>
+    </section>
+
+    <section data-panel="1" hidden>
+      <h2>Step 2: Choose the meme vessel 🖼️</h2>
+      <p class="lede">Pick any PNG or JPEG. We hide the quantum signature inside the pixel bits and export a crisp PNG.</p>
+      <p class="honest"><strong>No JPEGs after stamping!</strong> JPEG compression, screenshots, or chat resizing squishes the secret pixel bits. Always send the exact PNG we download for you.</p>
+      <label class="drop" id="genDrop" for="genFile">
+        <div>
+          <strong>📂 Drop a meme picture here, or click to pick</strong>
+          <span>PNG or JPEG in → Quantum-stuffed PNG out</span>
+        </div>
+      </label>
+      <input id="genFile" type="file" accept="image/png,image/jpeg,.png,.jpg,.jpeg">
+      <div class="row">
+        <button type="button" class="btn wow-action" id="sampleBtn">🐶 Generate Classic "WOW" Meme</button>
+      </div>
+      <div id="genPreview" hidden>
+        <div class="frame"><img id="genImg" alt="Picture that will hold the proof"></div>
+        <div class="meta" id="genMeta"></div>
+      </div>
+    </section>
+
+    <section data-panel="2" hidden>
+      <h2>Step 3: Your Dogecoin identity 🔑</h2>
+      <p class="lede">Your Dogecoin key signs the quantum key so everyone knows <em>you</em> made this proof. Testnet4 addresses start with <strong>T</strong>; Mainnet addresses start with <strong>D</strong>.</p>
+      <div class="nets" role="group" aria-label="Dogecoin network">
+        <button type="button" data-net="testnet">🧪 Testnet4 (Safe Play)<small style="display:block;font-weight:400">Starts with T… · DogeGo testnet4</small></button>
+        <button type="button" data-net="mainnet">🌕 Mainnet (Real Doge)<small style="display:block;font-weight:400">Starts with D… · real DOGE</small></button>
+      </div>
+      <div class="warn" id="mainWarn" hidden><strong>⚠️ Such Caution!</strong> This address can hold real DOGE. Save the private key below if you ever send coins to it. Closing this tab wipes memory!</div>
+      <div class="addr" id="dogeAddr">Making a key…</div>
+      <div class="row">
+        <button type="button" class="btn ghost" id="copyAddr">📋 Copy address</button>
+        <button type="button" class="btn ghost" id="newKeyBtn">🎲 Roll new key</button>
+        <button type="button" class="btn ghost" id="revealBtn">👀 Show private key</button>
+      </div>
+      <details>
+        <summary>🔐 Private key (WIF), only if you need to save it</summary>
+        <div class="inner">
+          <div class="secret" id="dogeWif">Hidden until you ask.</div>
+          <p class="meta">Never leaves your browser and is NEVER hidden inside the picture.</p>
+        </div>
+      </details>
+      <label class="field" for="noteInput">Optional meme caption baked into the proof</label>
+      <input class="textinput" id="noteInput" maxlength="80" placeholder="much quantum, very proof, wow" autocomplete="off">
+    </section>
+
+    <section data-panel="3" hidden>
+      <h2>Step 4: Bake the quantum proof ⚛️</h2>
+      <p class="lede">One click generates a fresh ML-DSA-65 lattice keypair, endorses it with your Doge key, signs the meme, and hides everything in the pixels.</p>
+      <p class="honest"><strong>Zero private keys inside!</strong> Only public keys, signatures, and manifest metadata go into the PNG.</p>
+      <div class="row">
+        <button type="button" class="btn wow-action" id="makeBtn">🚀 Make the Quantum Proof!</button>
+      </div>
+      <div class="stamp-log" id="stampLog" hidden></div>
+      <div class="status" id="genStatus" role="status"></div>
+    </section>
+
+    <section data-panel="4" hidden>
+      <h2>Step 5: Attach fingerprint to a payment 💸</h2>
+      <p class="lede">Download your quantum-stuffed PNG to send to your fren, and add this 80-byte fingerprint as an <code>OP_RETURN</code> data output on any Dogecoin transaction. The same hex works on Dogecoin Core and on DogeGo.</p>
+      <p class="node-links">
+        <a href="https://github.com/dogecoin/dogecoin" target="_blank" rel="noopener">Dogecoin Core</a>
+        <a href="https://github.com/dogecoin/dogecoin/releases" target="_blank" rel="noopener">Core downloads</a>
+        <a href="https://dogego.org" target="_blank" rel="noopener">DogeGo</a>
+        <a href="https://github.com/qlpqlp/dogego/releases" target="_blank" rel="noopener">DogeGo node and wallet</a>
+      </p>
+      <div id="result">
+        <div class="frame"><img id="outImg" alt="Picture with the hidden proof"></div>
+        <p>This quantum proof belongs to <strong id="resultAddr"></strong>.</p>
+        <div class="row">
+          <button type="button" class="btn wow-action" id="pngBtn">⬇️ Download Quantum Meme PNG</button>
+        </div>
+        <label class="field">80-Byte Transaction Fingerprint (OP_RETURN hex)</label>
+        <pre id="payloadHex"></pre>
+        <button type="button" class="btn ghost" data-copytarget="payloadHex">📋 Copy fingerprint</button>
+        <details open>
+          <summary>💻 Dogecoin Core CLI</summary>
+          <div class="inner">
+            <p>The original node and wallet. Swap in the coin you are spending (<code>TXID</code>) and the change amount. Testnet4 needs <code>-testnet4</code>. Mainnet leaves that flag off. <code>-testnet</code> is the older chain.</p>
+            <pre id="cliText"></pre>
+          </div>
+        </details>
+        <details open>
+          <summary>🐶 DogeGo Console and RPC</summary>
+          <div class="inner">
+            <p>The new Go node and wallet. Open the dashboard at <a href="http://localhost:2013/" target="_blank" rel="noopener">localhost:2013</a>, go to Console, and run each method with the params under it. Start testnet with <code>dogego node -network testnet</code> (RPC port 44555). Mainnet is <code>dogego node -network mainnet</code> (port 22555). DogeGo has no separate <code>dogego-cli</code> program. The curl lines are the same calls.</p>
+            <pre id="dogegoText"></pre>
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <section data-panel="5" hidden id="check">
+      <h2>Step 6: Verify the quantum meme 🔍</h2>
+      <p class="lede">Drop the PNG your fren sent you, or click <strong>"Test the meme I just made"</strong> to verify your own proof right now!</p>
+      <label class="drop" id="conDrop" for="conFile">
+        <div>
+          <strong>📂 Drop the Quantum PNG here</strong>
+          <span>Must be the original PNG file (no screenshots or JPEGs!)</span>
+        </div>
+      </label>
+      <input id="conFile" type="file" accept="image/png,.png">
+      <div id="conPreview" hidden>
+        <div class="frame"><img id="conImg" alt="Picture being checked"></div>
+        <div class="meta" id="conMeta"></div>
+      </div>
+      <label class="field" for="carrierInput">Optional: Paste transaction fingerprint (hex or 6a4c50… script)</label>
+      <textarea id="carrierInput" rows="2" placeholder="Paste the 160-char hex fingerprint from the Dogecoin transaction to prove on-chain attachment…"></textarea>
+      <div class="row">
+        <button type="button" class="btn wow-action" id="checkBtn">✅ Check Proof</button>
+        <button type="button" class="btn ghost" id="confirmJump">⚡ Test the meme I just made</button>
+      </div>
+      <div class="verdict" id="verdict" hidden></div>
+      <div id="checks"></div>
+      <div class="status" id="conStatus" role="status"></div>
+    </section>
+
+    <div class="nav">
+      <button type="button" class="btn ghost" id="stepBack">⬅️ Back</button>
+      <button type="button" class="btn" id="stepNext">Continue ➡️</button>
+    </div>
+  </div>
+
+  <footer class="footer">
+    <span id="selfTestLine"></span>
+    🐶 Real FIPS-204 <strong>ML-DSA-65</strong> post-quantum signatures + secp256k1 Doge endorsement · 100% client-side in your browser · <em>such security, very wow</em>
+    <p class="node-links">
+      <a href="https://github.com/dogecoin/dogecoin" target="_blank" rel="noopener">Dogecoin Core</a>
+      <a href="https://github.com/dogecoin/dogecoin/releases" target="_blank" rel="noopener">Core downloads</a>
+      <a href="https://dogego.org" target="_blank" rel="noopener">DogeGo</a>
+      <a href="https://github.com/qlpqlp/dogego/releases" target="_blank" rel="noopener">DogeGo node and wallet</a>
+    </p>
+  </footer>
+</div>
+
+<script type="module">
+import { ml_dsa65 } from "https://esm.sh/@noble/post-quantum@0.7.1/ml-dsa.js";
+import * as secp from "https://esm.sh/@noble/secp256k1@2.2.3";
+import { ripemd160 } from "https://esm.sh/@noble/hashes@1.7.1/ripemd160.js";
+import { base58 } from "https://esm.sh/@scure/base@1.2.4";
+
+/* --- 2013/2014 Doge Meme Floating Words & Interactive Popups --- */
+const DOGE_PHRASES = [
+  "much quantum", "such meme", "so cryptography", "very lattice",
+  "wow", "many qubits", "amaze", "such ML-DSA", "very steganography",
+  "so post-quantum", "much pixels", "wow security", "no shor allowed",
+  "very math", "such proof", "to the moon", "much decentralized"
+];
+const DOGE_COLORS = [
+  "#ff00aa", "#0066ff", "#00b32d", "#ff5500", "#9d00ff", "#e60000", "#008b99"
+];
+
+function randItem(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+function randRange(min, max) { return Math.random() * (max - min) + min; }
+
+function spawnBackgroundDogeWords() {
+  const layer = document.getElementById("dogeLayer");
+  if (!layer) return;
+  layer.replaceChildren();
+  const count = window.innerWidth < 720 ? 10 : 16;
+  for (let i = 0; i < count; i++) {
+    const el = document.createElement("div");
+    el.className = "doge-word";
+    el.textContent = DOGE_PHRASES[i % DOGE_PHRASES.length];
+    el.style.color = randItem(DOGE_COLORS);
+    el.style.fontSize = Math.round(randRange(18, 32)) + "px";
+    // Keep mostly near edges so center card stays super readable
+    const leftSide = i % 2 === 0;
+    const leftPos = leftSide ? randRange(1, 16) : randRange(78, 92);
+    el.style.left = leftPos + "vw";
+    el.style.top = randRange(5, 92) + "vh";
+    el.style.setProperty("--rot", Math.round(randRange(-18, 18)) + "deg");
+    el.style.setProperty("--dx", Math.round(randRange(-18, 18)) + "px");
+    el.style.setProperty("--dy", Math.round(randRange(-22, 22)) + "px");
+    el.style.setProperty("--dur", randRange(3.2, 6.5).toFixed(1) + "s");
+    el.style.animationDelay = (-randRange(0, 5)).toFixed(1) + "s";
+    layer.appendChild(el);
+  }
+}
+
+function popDogeWord(x, y, customText) {
+  const el = document.createElement("div");
+  el.className = "pop-word";
+  el.textContent = customText || randItem(DOGE_PHRASES);
+  el.style.color = randItem(DOGE_COLORS);
+  el.style.left = x + "px";
+  el.style.top = y + "px";
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 1150);
+}
+
+function burstDogeWords(n = 7) {
+  for (let i = 0; i < n; i++) {
+    setTimeout(() => {
+      popDogeWord(
+        randRange(window.innerWidth * 0.15, window.innerWidth * 0.85),
+        randRange(window.innerHeight * 0.2, window.innerHeight * 0.8)
+      );
+    }, i * 90);
+  }
+}
+
+spawnBackgroundDogeWords();
+window.addEventListener("resize", spawnBackgroundDogeWords);
+
+document.getElementById("moreDogeBtn").addEventListener("click", (e) => {
+  spawnBackgroundDogeWords();
+  burstDogeWords(8);
+  popDogeWord(e.clientX, e.clientY, "SO MUCH WOW!");
+});
+
+document.getElementById("dogeLogo").addEventListener("click", (e) => {
+  popDogeWord(e.clientX, e.clientY, "BOOP! SUCH DOGE!");
+});
+
+document.addEventListener("click", (e) => {
+  if (e.target.closest("button, label.drop, summary")) {
+    popDogeWord(e.clientX, e.clientY);
+  }
+});
+
+/* --- Core QuantumMeme Cryptographic Logic --- */
+const $ = id => document.getElementById(id);
+const enc = new TextEncoder();
+const dec = new TextDecoder();
+const MAGIC = new Uint8Array([0x51, 0x4d, 0x4d, 0x31]);
+const MAGIC_DRAFT = new Uint8Array([0x51, 0x44, 0x47, 0x31]);
+const CONTEXT_STR = "QuantumMeme/v2";
+const SPECS = {
+  "QuantumMeme/2": { context: "QuantumMeme/v2", magic: MAGIC, layout: "QMM1" },
+  "QuantumDoge/2": { context: "QuantumDoge/v2", magic: MAGIC_DRAFT, layout: "QDG1" }
+};
+const CONTEXT = enc.encode(CONTEXT_STR);
+const CANON = "RGBA bytes, RGB least-significant bits cleared, then SHA-256";
+const NETS = {
+  testnet: { id: "dogecoin-testnet4", label: "Testnet", tag: 0x04, pub: 0x41, wif: 0xc1, cli: "-testnet4", look: "T" },
+  mainnet: { id: "dogecoin-mainnet", label: "Mainnet", tag: 0x03, pub: 0x1e, wif: 0x9e, cli: "", look: "D" }
+};
+const LEGACY = {
+  "dogecoin-testnet": { id: "dogecoin-testnet", tag: 0x01, pub: 0x71, wif: 0xf1 },
+  "dogecoin-regtest": { id: "dogecoin-regtest", tag: 0x02, pub: 0x6f, wif: 0xef }
+};
+function netById(id) { return Object.values(NETS).find(n => n.id === id) || LEGACY[id] || null; }
+
+const STAMP_LINES = [
+  "Square the meme canvas",
+  "Hash the quiet pixel bits",
+  "Generate ML-DSA-65 quantum keypair",
+  "Endorse quantum key with Doge key",
+  "Sign the manifest with lattice math",
+  "Pack 80-byte OP_RETURN fingerprint",
+  "Hide signature inside pixel low bits",
+  "Encode lossless PNG"
+];
+
+const S = {
+  mode: "generate",
+  gen: 0,
+  con: 0,
+  libs: false,
+  busy: false,
+  network: "testnet",
+  file: null,
+  bitmap: null,
+  previewUrl: "",
+  doge: null,
+  reveal: false,
+  note: "",
+  txid: "",
+  output: null,
+  step: 0,
+  reached: 0,
+  learned: false,
+  sawAttach: false,
+  secretAck: false,
+  conUrl: "",
+  inspected: null,
+  verdict: null,
+  chain: null
+};
+
+function hex(bytes) { return [...bytes].map(b => b.toString(16).padStart(2, "0")).join(""); }
+function unhex(s) {
+  const t = s.trim().toLowerCase();
+  if (!/^[0-9a-f]+$/.test(t) || t.length % 2) throw new Error("Not hex.");
+  const out = new Uint8Array(t.length / 2);
+  for (let i = 0; i < out.length; i++) out[i] = parseInt(t.slice(i * 2, i * 2 + 2), 16);
+  return out;
+}
+function concatBytes(...parts) {
+  const lists = parts.map(p => p instanceof Uint8Array ? p : Uint8Array.from(p));
+  const out = new Uint8Array(lists.reduce((n, p) => n + p.length, 0));
+  let o = 0;
+  for (const p of lists) { out.set(p, o); o += p.length; }
+  return out;
+}
+function b64(bytes) {
+  let s = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+function unb64(s) {
+  const x = atob(s);
+  const a = new Uint8Array(x.length);
+  for (let i = 0; i < x.length; i++) a[i] = x.charCodeAt(i);
+  return a;
+}
+async function sha256(bytes) { return new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)); }
+async function base58check(payload) {
+  const sum = (await sha256(await sha256(payload))).slice(0, 4);
+  return base58.encode(concatBytes(payload, sum));
+}
+function asciiOk(s) { return [...s].every(ch => { const c = ch.codePointAt(0); return c >= 32 && c <= 126; }); }
+function txidOk(s) { return s === "" || /^[0-9a-f]{64}$/.test(s); }
+function setStatus(id, msg, type) {
+  const el = $(id);
+  el.className = "status show " + type;
+  el.textContent = msg;
+}
+function clearStatus(id) { $(id).className = "status"; $(id).textContent = ""; }
+function download(blob, name) {
+  const a = document.createElement("a");
+  const u = URL.createObjectURL(blob);
+  a.href = u; a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(u), 1500);
+}
+function planCanvas(bitmap) {
+  const side = Math.max(bitmap.width, bitmap.height, 256);
+  return {
+    side,
+    padded: side !== bitmap.width || side !== bitmap.height,
+    capacity: Math.floor((side * side * 3) / 8),
+    dx: Math.floor((side - bitmap.width) / 2),
+    dy: Math.floor((side - bitmap.height) / 2)
+  };
+}
+function paintSquare(bitmap) {
+  const plan = planCanvas(bitmap);
+  const c = document.createElement("canvas");
+  c.width = plan.side; c.height = plan.side;
+  const x = c.getContext("2d", { willReadFrequently: true });
+  x.imageSmoothingEnabled = false;
+  x.fillStyle = "#ffe14a";
+  x.fillRect(0, 0, plan.side, plan.side);
+  x.drawImage(bitmap, plan.dx, plan.dy);
+  return { c, x, data: x.getImageData(0, 0, plan.side, plan.side), plan };
+}
+function canonicalPixels(imageData) {
+  const d = new Uint8Array(imageData.data);
+  for (let i = 0; i < d.length; i += 4) { d[i] &= 254; d[i + 1] &= 254; d[i + 2] &= 254; }
+  return d;
+}
+function capacityBytes(w, h) { return Math.floor((w * h * 3) / 8); }
+function packPayload(payload) {
+  const out = new Uint8Array(8 + payload.length);
+  out.set(MAGIC, 0);
+  new DataView(out.buffer).setUint32(4, payload.length, false);
+  out.set(payload, 8);
+  return out;
+}
+function embed(imageData, payload) {
+  const packed = packPayload(payload);
+  const d = imageData.data;
+  const cap = capacityBytes(imageData.width, imageData.height);
+  if (packed.length > cap) throw new Error(`This square holds ${cap.toLocaleString()} bytes. The proof needs ${packed.length.toLocaleString()}. Use a larger picture.`);
+  let bit = 0;
+  for (let i = 0; i < packed.length; i++) {
+    for (let b = 7; b >= 0; b--) {
+      const px = Math.floor(bit / 3);
+      const ch = bit % 3;
+      const idx = px * 4 + ch;
+      d[idx] = (d[idx] & 254) | ((packed[i] >> b) & 1);
+      bit++;
+    }
+  }
+  return imageData;
+}
+function extract(imageData) {
+  const d = imageData.data;
+  const readByte = start => {
+    let v = 0;
+    for (let b = 0; b < 8; b++) {
+      const bit = start + b;
+      const px = Math.floor(bit / 3);
+      const ch = bit % 3;
+      v = (v << 1) | (d[px * 4 + ch] & 1);
+    }
+    return v;
+  };
+  const head = new Uint8Array(8);
+  for (let i = 0; i < 8; i++) head[i] = readByte(i * 8);
+  const known = [MAGIC, MAGIC_DRAFT].some(magic => magic.every((v, i) => head[i] === v));
+  if (!known) throw new Error("No QuantumMeme payload in this PNG. Screenshots and JPEGs destroy it!");
+  const len = new DataView(head.buffer).getUint32(4, false);
+  if (len < 2 || len > capacityBytes(imageData.width, imageData.height) - 8) throw new Error("The hidden length is damaged.");
+  const out = new Uint8Array(len);
+  for (let i = 0; i < len; i++) out[i] = readByte((8 + i) * 8);
+  return out;
+}
+function endorsementMessage(pqHashHex, address, context = CONTEXT_STR) {
+  return enc.encode(`${context}\ndoge-key-endorses-ml-dsa-65\npq-pub-sha256:${pqHashHex}\naddress:${address}\n`);
+}
+async function buildCarrier(manifest, manifestJson, magic = MAGIC) {
+  const net = netById(manifest.net);
+  if (!net) throw new Error("Unknown network in the manifest.");
+  const payload = new Uint8Array(80);
+  payload.set(magic, 0);
+  payload[4] = 0x02;
+  payload[5] = net.tag;
+  payload.set(unhex(manifest.pkh), 6);
+  payload.set(unhex(manifest.pqid), 26);
+  payload.set(await sha256(enc.encode(manifestJson)), 46);
+  return { payload, script: concatBytes([0x6a, 0x4c, 0x50], payload) };
+}
+async function describeDoge(priv, network) {
+  const net = NETS[network];
+  const pub = secp.getPublicKey(priv, true);
+  if (pub.length !== 33) throw new Error("Expected a 33-byte compressed public key.");
+  const pkh = ripemd160(await sha256(pub));
+  const address = await base58check(concatBytes([net.pub], pkh));
+  const wif = await base58check(concatBytes([net.wif], priv, [1]));
+  const pubSha = await sha256(pub);
+  const probe = await sha256(enc.encode("QuantumMeme self-check"));
+  const sig = await secp.signAsync(probe, priv, { lowS: true });
+  if (!secp.verify(sig.toCompactRawBytes(), probe, pub, { lowS: true })) throw new Error("Key self-check failed.");
+  return { priv, pub, pkh, address, wif, pubSha, network };
+}
+async function newKey() {
+  S.doge = await describeDoge(secp.utils.randomPrivateKey(), S.network);
+  S.reveal = false;
+  invalidateOutput();
+}
+function invalidateOutput() {
+  if (S.output?.url) URL.revokeObjectURL(S.output.url);
+  S.output = null;
+  S.sawAttach = false;
+  if (S.reached > 3) S.reached = 3;
+  if (S.step > S.reached) S.step = S.reached;
+  if (S.gen > 3) S.gen = 3;
+}
+function isPicture(file) {
+  return ["image/png", "image/jpeg"].includes(file.type) || /\.(png|jpe?g)$/i.test(file.name || "");
+}
+async function useGenFile(file) {
+  if (!file || !isPicture(file)) throw new Error("Choose a PNG or JPEG.");
+  const bitmap = await createImageBitmap(file);
+  if (bitmap.width * bitmap.height > 40000000) { bitmap.close(); throw new Error("That picture is over the 40-megapixel demo limit."); }
+  if (S.bitmap) S.bitmap.close();
+  if (S.previewUrl) URL.revokeObjectURL(S.previewUrl);
+  S.file = file;
+  S.bitmap = bitmap;
+  S.previewUrl = URL.createObjectURL(file);
+  invalidateOutput();
+  S.gen = 0;
+}
+function cliSketch(address, network, payloadHex) {
+  const flag = NETS[network].cli;
+  const bin = flag ? `dogecoin-cli ${flag}` : "dogecoin-cli";
+  return [
+    "# Amounts are DOGE. Keep a change output, or the whole input becomes the fee.",
+    "# The coins still move with the old signature. The quantum signature stays in the picture.",
+    `${bin} listunspent`,
+    `${bin} createrawtransaction "[{\\"txid\\":\\"TXID\\",\\"vout\\":0}]" "{\\"data\\":\\"${payloadHex}\\",\\"${address}\\":CHANGE_AMOUNT}"`,
+    `${bin} signrawtransactionwithwallet RAW_HEX`,
+    `${bin} sendrawtransaction SIGNED_HEX`
+  ].join("\n");
+}
+function dogegoSketch(address, network, payloadHex) {
+  const testnet = network !== "mainnet";
+  const port = testnet ? 44555 : 22555;
+  const net = testnet ? "testnet" : "mainnet";
+  const inputs = `[{"txid":"TXID","vout":0}]`;
+  const outputs = `{"data":"${payloadHex}","${address}":CHANGE_AMOUNT}`;
+  const curl = (method, params) => {
+    const body = `{"jsonrpc":"1.0","id":"1","method":"${method}","params":${params}}`.replaceAll('"', '\\"');
+    return `curl -sS --user RPCUSER:RPCPASS -H "content-type: application/json" --data-binary "${body}" http://127.0.0.1:${port}/`;
+  };
+  return [
+    `# dogego node -network ${net}`,
+    `# Dashboard Console at http://localhost:2013/. Method, then params.`,
+    `# Amounts are DOGE. Keep a change output. The quantum signature stays in the picture.`,
+    "listunspent",
+    "[]",
+    "createrawtransaction",
+    `[${inputs},${outputs}]`,
+    "signrawtransactionwithwallet",
+    `["RAW_HEX"]`,
+    "sendrawtransaction",
+    `["SIGNED_HEX"]`,
+    "",
+    `# The same calls over JSON-RPC on port ${port}:`,
+    curl("listunspent", "[]"),
+    curl("createrawtransaction", `[${inputs},${outputs}]`),
+    curl("signrawtransactionwithwallet", `["RAW_HEX"]`),
+    curl("sendrawtransaction", `["SIGNED_HEX"]`)
+  ].join("\n");
+}
+function tick() { return new Promise(r => setTimeout(r, 40)); }
+
+async function stamp() {
+  if (!S.bitmap || !S.doge || !txidOk(S.txid) || !asciiOk(S.note)) return;
+  S.busy = true;
+  S.mode = "generate";
+  clearStatus("genStatus");
+  render();
+  const log = $("stampLog");
+  if (log) log.hidden = false;
+  const paintLog = (active) => {
+    if (!log) return;
+    log.replaceChildren();
+    STAMP_LINES.forEach((line, i) => {
+      const row = document.createElement("div");
+      row.className = i < active ? "did" : i === active ? "now" : "";
+      const box = document.createElement("i");
+      box.textContent = i < active ? "✓" : String(i + 1);
+      row.append(box, document.createTextNode(line));
+      log.append(row);
+    });
+  };
+  try {
+    paintLog(0); await tick();
+    const { c, x, data, plan } = paintSquare(S.bitmap);
+    paintLog(1); await tick();
+    const digest = await sha256(canonicalPixels(data));
+    paintLog(2); await tick();
+    const keys = ml_dsa65.keygen();
+    if (keys.publicKey.length !== 1952) throw new Error("Unexpected ML-DSA public-key size.");
+    const pqPubSha = await sha256(keys.publicKey);
+    const pqid = ripemd160(pqPubSha);
+    paintLog(3); await tick();
+    const pqHex = hex(pqPubSha);
+    const endorseHash = await sha256(endorsementMessage(pqHex, S.doge.address));
+    const endorse = await secp.signAsync(endorseHash, S.doge.priv, { lowS: true });
+    const endorsement = hex(endorse.toCompactRawBytes());
+    const manifest = {
+      v: 2, alg: "ML-DSA-65", std: "FIPS-204", net: NETS[S.network].id,
+      addr: S.doge.address, pkh: hex(S.doge.pkh), dogePub: hex(S.doge.pub),
+      dogePubSha256: hex(S.doge.pubSha), pqPubSha256: pqHex, pqid: hex(pqid),
+      endorsement, img: "sha256:" + hex(digest), w: plan.side, h: plan.side,
+      pad: plan.padded ? "letterbox" : "none", note: S.note, txid: S.txid,
+      time: new Date().toISOString(), canon: CANON
+    };
+    const manifestJson = JSON.stringify(manifest);
+    if (JSON.stringify(JSON.parse(manifestJson)) !== manifestJson) throw new Error("Manifest JSON is not stable.");
+    paintLog(4); await tick();
+    const signature = ml_dsa65.sign(enc.encode(manifestJson), keys.secretKey, { context: CONTEXT });
+    if (signature.length !== 3309) throw new Error("Unexpected ML-DSA signature size.");
+    paintLog(5); await tick();
+    const carrier = await buildCarrier(manifest, manifestJson);
+    const outer = { format: "QuantumMeme/2", manifest, publicKey: b64(keys.publicKey), signature: b64(signature), context: b64(CONTEXT) };
+    const payloadStr = JSON.stringify(outer);
+    const secretB64 = b64(keys.secretKey);
+    const privHex = hex(S.doge.priv);
+    if (payloadStr.includes(secretB64) || payloadStr.includes(privHex) || payloadStr.includes(S.doge.wif)) {
+      throw new Error("Refusing to embed a private key.");
+    }
+    paintLog(6); await tick();
+    x.putImageData(embed(data, enc.encode(payloadStr)), 0, 0);
+    paintLog(7); await tick();
+    const blob = await new Promise((resolve, reject) => c.toBlob(b => b ? resolve(b) : reject(new Error("Could not encode the PNG.")), "image/png"));
+    if (S.output?.url) URL.revokeObjectURL(S.output.url);
+    S.output = {
+      blob, url: URL.createObjectURL(blob), manifest, manifestJson, keys,
+      payloadHex: hex(carrier.payload), scriptHex: hex(carrier.script), plan, digestHex: hex(digest)
+    };
+    paintLog(8);
+    setStatus("genStatus", "WOW! Quantum proof baked into your meme PNG!", "ok");
+    burstDogeWords(10);
+    S.gen = 4;
+  } catch (err) {
+    setStatus("genStatus", err.message || String(err), "bad");
+  } finally {
+    S.busy = false;
+    render();
+  }
+}
+
+function addCheck(list, name, state, detail) { list.push({ name, state, detail }); }
+
+async function verifyProof(proof, imageData) {
+  const checks = [];
+  if (proof.format === "QuantumDoge/1") return verifyV1(proof, imageData);
+  const spec = SPECS[proof.format];
+  if (!spec) {
+    addCheck(checks, "Format", "fail", "Expected QuantumMeme/2.");
+    return { tier: "unknown", checks };
+  }
+  const m = proof.manifest || {};
+  const digest = await sha256(canonicalPixels(imageData));
+  const digestHex = hex(digest);
+  addCheck(checks, "Picture commitment", ("sha256:" + digestHex) === m.img ? "pass" : "fail",
+    imageData.width + "×" + imageData.height + " cleared pixels hash to " + digestHex.slice(0, 16) + "…");
+  addCheck(checks, "Canvas size", m.w === imageData.width && m.h === imageData.height ? "pass" : "fail",
+    "Manifest says " + m.w + "×" + m.h + ".");
+  let pub, sig, ctx;
+  try {
+    pub = unb64(proof.publicKey); sig = unb64(proof.signature); ctx = unb64(proof.context);
+  } catch {
+    addCheck(checks, "ML-DSA-65 signature", "fail", "Public key, signature, or context is not valid base64.");
+    return { tier: "v2", checks, manifest: m };
+  }
+  const ctxOk = dec.decode(ctx) === spec.context;
+  let sigOk = false;
+  try { sigOk = ctxOk && ml_dsa65.verify(sig, enc.encode(JSON.stringify(m)), pub, { context: ctx }); }
+  catch { sigOk = false; }
+  addCheck(checks, "ML-DSA-65 signature", sigOk ? "pass" : "fail",
+    ctxOk ? (pub.length + "-byte public key, " + sig.length + "-byte signature.") : "Context is not " + spec.context + ".");
+  let dogePub;
+  try { dogePub = unhex(m.dogePub || ""); } catch { dogePub = null; }
+  const net = netById(m.net);
+  if (!dogePub || dogePub.length !== 33 || !net) {
+    addCheck(checks, "Dogecoin public key", "fail", "Missing compressed public key or network.");
+    addCheck(checks, "Address handshake", "fail", "Skipped because the public key did not parse.");
+    addCheck(checks, "Lattice id", "fail", "Skipped.");
+  } else {
+    const pkh = ripemd160(await sha256(dogePub));
+    const pubSha = await sha256(dogePub);
+    const addr = await base58check(concatBytes([net.pub], pkh));
+    const keyOk = hex(pkh) === m.pkh && hex(pubSha) === m.dogePubSha256 && addr === m.addr;
+    addCheck(checks, "Dogecoin public key", keyOk ? "pass" : "fail", addr);
+    let endorseOk = false;
+    try {
+      const msgHash = await sha256(endorsementMessage(m.pqPubSha256, m.addr, spec.context));
+      endorseOk = secp.verify(unhex(m.endorsement), msgHash, dogePub, { lowS: true });
+    } catch { endorseOk = false; }
+    addCheck(checks, "Dogecoin endorsement", endorseOk ? "pass" : "fail",
+      "The Dogecoin key signs SHA-256 of the " + spec.context + " endorsement text.");
+    const pqSha = await sha256(pub);
+    const pqid = hex(ripemd160(pqSha));
+    const pqOk = hex(pqSha) === m.pqPubSha256 && pqid === m.pqid;
+    addCheck(checks, "Lattice id", pqOk ? "pass" : "fail", "pqid " + (m.pqid || "missing"));
+  }
+  let receiptHex = "";
+  try {
+    const rebuilt = await buildCarrier(m, JSON.stringify(m), spec.magic);
+    receiptHex = hex(rebuilt.payload);
+    addCheck(checks, "Receipt rebuilds", rebuilt.payload.length === 80 ? "pass" : "fail", "80 bytes, " + spec.layout + " layout.");
+  } catch (err) {
+    addCheck(checks, "Receipt rebuilds", "fail", err.message);
+  }
+  return { tier: "v2", checks, manifest: m, receiptHex };
+}
+async function verifyV1(proof, imageData) {
+  const checks = [];
+  const m = proof.manifest || {};
+  const digest = hex(await sha256(canonicalPixels(imageData)));
+  addCheck(checks, "Picture commitment", m.imageDigest === "sha256:" + digest ? "pass" : "fail", "Version 1 digest.");
+  let ok = false;
+  try {
+    ok = ml_dsa65.verify(unb64(proof.signature), enc.encode(JSON.stringify(m)), unb64(proof.publicKey), { context: unb64(proof.context) });
+  } catch { ok = false; }
+  addCheck(checks, "ML-DSA-65 signature", ok ? "pass" : "fail", "Version 1 picture proof.");
+  addCheck(checks, "Dogecoin handshake", "na", "Version 1 stores an optional address label and does not bind a key.");
+  addCheck(checks, "OP_RETURN receipt", "na", "Version 1 has no 80-byte map.");
+  return { tier: "v1", checks, manifest: m };
+}
+function verdictPass(v) {
+  if (!v) return false;
+  return v.checks.every(c => c.state === "pass" || c.state === "na") && v.checks.some(c => c.state === "pass");
+}
+
+function maskSecret(value) {
+  if (!value) return "-";
+  if (S.reveal) return value;
+  return value.slice(0, 2) + "•".repeat(12) + "  (hidden, click Show)";
+}
+const PLAIN = {
+  "Picture commitment": "Much intact! The meme pixels were NOT altered after the proof was hidden.",
+  "Canvas size": "Very exact! The image dimensions match the manifest.",
+  "ML-DSA-65 signature": "Such quantum resistance! The 3,309-byte FIPS-204 lattice signature verified.",
+  "Dogecoin public key": "Very authentic! The Dogecoin address matches the key inside the proof.",
+  "Dogecoin endorsement": "So verified! That Dogecoin address signed the quantum key, proving it was really you.",
+  "Lattice id": "Much match! The quantum key in the picture matches the fingerprint ID.",
+  "Receipt rebuilds": "Wow! The 80-byte OP_RETURN fingerprint rebuilds cleanly from this PNG.",
+  "Format": "Valid QuantumMeme proof.",
+  "Dogecoin handshake": "Older v1 proof does not bind a Dogecoin key.",
+  "OP_RETURN receipt": "Older v1 proof has no 80-byte transaction fingerprint."
+};
+function canLeave(i) {
+  if (i === 0) return true;
+  if (i === 1) return !!S.file;
+  if (i === 2) return !!S.doge && S.libs && asciiOk(S.note);
+  if (i === 3) return !!S.output;
+  if (i === 4) return !!S.output;
+  return false;
+}
+function render() {
+  if (S.step > S.reached) S.step = S.reached;
+  document.querySelectorAll("[data-panel]").forEach(el => { el.hidden = Number(el.dataset.panel) !== S.step; });
+  document.querySelectorAll("#stepRail li").forEach((li, i) => {
+    li.classList.toggle("on", i === S.step);
+    li.classList.toggle("done", i < S.step);
+    const b = li.querySelector("button");
+    b.disabled = i > S.reached || (S.busy && i !== S.step);
+    if (i < S.step) b.querySelector("b").textContent = "✓";
+    else b.querySelector("b").textContent = String(i + 1);
+  });
+  $("stepBack").disabled = S.step === 0 || S.busy;
+  $("stepNext").hidden = S.step === 5;
+  $("stepNext").disabled = S.busy || !canLeave(S.step);
+  $("stepNext").textContent = S.step === 4 ? "Go check it 🔍" : "Continue ➡️";
+  document.querySelectorAll("[data-net]").forEach(b => b.classList.toggle("on", b.dataset.net === S.network));
+  $("mainWarn").hidden = S.network !== "mainnet";
+  const d = S.doge;
+  $("dogeAddr").textContent = d ? d.address : (S.libs ? "Making a key…" : "Waiting for cryptography…");
+  $("dogeWif").textContent = d ? maskSecret(d.wif) : "-";
+  $("revealBtn").textContent = S.reveal ? "🙈 Hide private key" : "👀 Show private key";
+  const make = $("makeBtn");
+  make.disabled = S.busy || !S.libs || !S.file || !S.doge || !asciiOk(S.note);
+  make.textContent = S.busy && S.mode === "generate" ? "Working… much lattice math happening…" : "🚀 Make the Quantum Proof!";
+  if (!S.file || !S.bitmap) $("genPreview").hidden = true;
+  else {
+    $("genPreview").hidden = false;
+    $("genImg").src = S.previewUrl;
+    $("genMeta").textContent = S.file.name;
+  }
+  const result = $("result");
+  result.hidden = !S.output;
+  if (S.output) {
+    $("outImg").src = S.output.url;
+    $("payloadHex").textContent = S.output.payloadHex;
+    $("resultAddr").textContent = S.output.manifest.addr;
+    const net = S.doge ? S.doge.network : S.network;
+    $("cliText").textContent = cliSketch(S.output.manifest.addr, net, S.output.payloadHex);
+    $("dogegoText").textContent = dogegoSketch(S.output.manifest.addr, net, S.output.payloadHex);
+  }
+  $("checkBtn").disabled = S.busy || !S.inspected;
+  $("checkBtn").textContent = S.busy && S.mode === "confirm" ? "Checking…" : "✅ Check Proof";
+  renderCheck();
+}
+function renderCheck() {
+  const box = $("checks");
+  const banner = $("verdict");
+  box.replaceChildren();
+  if (!S.inspected || !S.verdict) {
+    banner.hidden = !S.inspected;
+    if (S.inspected && !S.verdict) {
+      banner.className = "verdict";
+      banner.textContent = "Meme loaded! Press Check Proof.";
+    }
+    return;
+  }
+  const pass = verdictPass(S.verdict);
+  const addr = S.verdict.manifest?.addr || S.inspected.proof?.manifest?.addr || "";
+  const note = S.verdict.manifest?.note;
+  banner.hidden = false;
+  banner.className = "verdict " + (pass ? "pass" : "fail");
+  banner.textContent = pass
+    ? (addr ? "WOW! SUCH VALID! Owner of " + addr + " made this quantum proof!" : "WOW! This quantum proof checks out!")
+    : "MUCH SAD! This picture failed verification.";
+  if (pass && note) {
+    const captionNote = document.createElement("div");
+    captionNote.className = "note";
+    captionNote.textContent = `💬 Embedded meme caption: "${note}"`;
+    box.append(captionNote);
+  }
+  for (const c of S.verdict.checks) {
+    const row = document.createElement("div");
+    row.className = "check";
+    const mark = document.createElement("div");
+    mark.className = "mark " + c.state;
+    mark.textContent = c.state === "pass" ? "✓" : c.state === "fail" ? "✕" : "–";
+    const text = document.createElement("div");
+    text.textContent = PLAIN[c.name] || c.name;
+    row.append(mark, text);
+    box.append(row);
+  }
+  const extra = document.createElement("p");
+  if (S.chain) {
+    extra.className = S.chain.ok ? "oknote" : "warn";
+    extra.textContent = S.chain.ok
+      ? "🚀 VERY CONFIRMED! The transaction OP_RETURN fingerprint matches this exact meme!"
+      : "⚠️ That transaction hex does NOT match the fingerprint of this picture.";
+  } else if (pass) {
+    extra.className = "note";
+    extra.textContent = "Tip: Paste the 160-character fingerprint from the Dogecoin transaction above and press Check Proof again to verify on-chain attachment!";
+  } else extra.textContent = "";
+  if (extra.textContent) box.append(extra);
+}
+
+function pixelsOf(bitmap) {
+  const c = document.createElement("canvas");
+  c.width = bitmap.width;
+  c.height = bitmap.height;
+  const x = c.getContext("2d", { willReadFrequently: true, alpha: true });
+  x.imageSmoothingEnabled = false;
+  x.drawImage(bitmap, 0, 0);
+  return x.getImageData(0, 0, c.width, c.height);
+}
+async function loadAndExtract(file) {
+  const pngName = /\.png$/i.test(file?.name || "");
+  if (!file || (file.type && file.type !== "image/png" && !pngName)) {
+    throw new Error("This check needs the PNG this page made. A JPEG or screenshot loses the hidden proof.");
+  }
+  const bitmap = await createImageBitmap(file, { colorSpaceConversion: "none", premultiplyAlpha: "none" });
+  if (bitmap.width * bitmap.height > 40000000) { bitmap.close(); throw new Error("That picture is over the 40-megapixel demo limit."); }
+  const imageData = pixelsOf(bitmap);
+  bitmap.close();
+  const raw = extract(imageData);
+  let proof;
+  try { proof = JSON.parse(dec.decode(raw)); }
+  catch { throw new Error("The hidden bytes are not the QuantumMeme JSON."); }
+  if (S.conUrl) URL.revokeObjectURL(S.conUrl);
+  S.conUrl = URL.createObjectURL(file);
+  S.inspected = { proof, imageData, width: imageData.width, height: imageData.height, name: file.name || "proof.png" };
+  S.verdict = null;
+  S.chain = null;
+  $("conImg").src = S.conUrl;
+  $("conMeta").textContent = `${S.inspected.name} · ${S.inspected.width} × ${S.inspected.height}`;
+  $("conPreview").hidden = false;
+}
+
+function parseCarrier(text) {
+  const t = text.replace(/0x/gi, "").replace(/\s+/g, "").toLowerCase();
+  if (!/^[0-9a-f]+$/.test(t)) throw new Error("Paste hex only.");
+  if (t.startsWith("6a4c50") && t.length === 166) return t.slice(6);
+  if (t.length === 160) return t;
+  throw new Error("Expected 80 payload bytes (160 hex chars) or the full 83-byte script starting with 6a4c50.");
+}
+function compareCarrier() {
+  if (!S.verdict || S.verdict.tier !== "v2") {
+    setStatus("conStatus", "Confirm a version 2 PNG before comparing a chain receipt.", "bad");
+    return;
+  }
+  if (!S.verdict.receiptHex) {
+    setStatus("conStatus", "This proof did not rebuild an 80-byte receipt.", "bad");
+    return;
+  }
+  let pasted;
+  try { pasted = parseCarrier($("carrierInput").value); }
+  catch (err) { setStatus("conStatus", err.message, "bad"); return; }
+  clearStatus("conStatus");
+  const expected = S.verdict.receiptHex;
+  S.chain = { ok: pasted === expected };
+  render();
+}
+
+function bindDrop(zone, input) {
+  zone.addEventListener("dragover", e => { e.preventDefault(); zone.classList.add("drag"); });
+  zone.addEventListener("dragleave", () => zone.classList.remove("drag"));
+  zone.addEventListener("drop", e => {
+    e.preventDefault();
+    zone.classList.remove("drag");
+    const f = e.dataTransfer.files[0];
+    if (!f) return;
+    const dt = new DataTransfer();
+    dt.items.add(f);
+    input.files = dt.files;
+    input.dispatchEvent(new Event("change"));
+  });
+}
+async function copyFrom(id, btn) {
+  try {
+    await navigator.clipboard.writeText($(id).textContent.trim());
+    const old = btn.textContent;
+    btn.textContent = "✅ Copied!";
+    setTimeout(() => { btn.textContent = old; }, 900);
+  } catch {
+    setStatus(S.mode === "confirm" ? "conStatus" : "genStatus", "Clipboard is blocked. Select the text and copy it yourself.", "info");
+  }
+}
+
+$("genFile").addEventListener("change", async e => {
+  try { await useGenFile(e.target.files[0]); clearStatus("genStatus"); render(); }
+  catch (err) { setStatus("genStatus", err.message || String(err), "bad"); }
+});
+bindDrop($("genDrop"), $("genFile"));
+
+/* Classic 2013/2014 Doge Meme Canvas Generator for the Sample Button */
+$("sampleBtn").addEventListener("click", async () => {
+  const c = document.createElement("canvas");
+  c.width = 640; c.height = 640;
+  const g = c.getContext("2d");
+
+  // Warm 2013 Shibes yellow-gold gradient background
+  const grad = g.createRadialGradient(320, 320, 40, 320, 320, 420);
+  grad.addColorStop(0, "#fff3a1");
+  grad.addColorStop(1, "#ffcf24");
+  g.fillStyle = grad;
+  g.fillRect(0, 0, 640, 640);
+
+  // Cute vector Shiba Inu face in the center
+  g.save();
+  g.translate(320, 330);
+  // Ears
+  g.fillStyle = "#e09f3e";
+  g.strokeStyle = "#1c1408";
+  g.lineWidth = 6;
+  g.beginPath(); g.moveTo(-110, -60); g.lineTo(-140, -175); g.lineTo(-35, -120); g.closePath(); g.fill(); g.stroke();
+  g.beginPath(); g.moveTo(110, -60); g.lineTo(140, -175); g.lineTo(35, -120); g.closePath(); g.fill(); g.stroke();
+  // Head
+  g.beginPath(); g.arc(0, 0, 145, 0, Math.PI * 2); g.fill(); g.stroke();
+  // Cheeks / Cream muzzle
+  g.fillStyle = "#fff7df";
+  g.beginPath(); g.ellipse(0, 42, 118, 88, 0, 0, Math.PI * 2); g.fill();
+  // Side-eye Doge look
+  g.fillStyle = "#fff";
+  g.beginPath(); g.arc(-52, -25, 22, 0, Math.PI * 2); g.fill(); g.stroke();
+  g.beginPath(); g.arc(52, -25, 22, 0, Math.PI * 2); g.fill(); g.stroke();
+  g.fillStyle = "#1c1408";
+  g.beginPath(); g.arc(-60, -25, 11, 0, Math.PI * 2); g.fill();
+  g.beginPath(); g.arc(44, -25, 11, 0, Math.PI * 2); g.fill();
+  // Nose & smirk
+  g.beginPath(); g.ellipse(0, 22, 18, 13, 0, 0, Math.PI * 2); g.fill();
+  g.beginPath(); g.arc(-18, 44, 18, 0.1 * Math.PI, 0.9 * Math.PI); g.stroke();
+  g.beginPath(); g.arc(18, 44, 18, 0.1 * Math.PI, 0.9 * Math.PI); g.stroke();
+  g.restore();
+
+  // Classic Comic Sans / Comic Neue multi-color floating words
+  const labels = [
+    { txt: "much quantum", x: 145, y: 75, col: "#ff00aa", rot: -0.14, sz: 38 },
+    { txt: "such meme", x: 500, y: 95, col: "#0066ff", rot: 0.12, sz: 36 },
+    { txt: "so cryptography", x: 175, y: 585, col: "#009922", rot: 0.08, sz: 34 },
+    { txt: "very ML-DSA", x: 495, y: 555, col: "#9d00ff", rot: -0.11, sz: 34 },
+    { txt: "WOW", x: 525, y: 310, col: "#ff3300", rot: 0.18, sz: 54 },
+    { txt: "amaze", x: 105, y: 315, col: "#008b99", rot: -0.16, sz: 36 }
+  ];
+  for (const l of labels) {
+    g.save();
+    g.translate(l.x, l.y);
+    g.rotate(l.rot);
+    g.font = `700 ${l.sz}px "Comic Neue", "Comic Sans MS", cursive, sans-serif`;
+    g.textAlign = "center";
+    g.lineWidth = 6;
+    g.strokeStyle = "#ffffff";
+    g.strokeText(l.txt, 0, 0);
+    g.fillStyle = l.col;
+    g.fillText(l.txt, 0, 0);
+    g.restore();
+  }
+
+  const blob = await new Promise(res => c.toBlob(res, "image/png"));
+  try {
+    await useGenFile(new File([blob], "such-quantum-doge.png", { type: "image/png" }));
+    clearStatus("genStatus");
+    burstDogeWords(6);
+    render();
+  } catch (err) {
+    setStatus("genStatus", err.message || String(err), "bad");
+  }
+});
+
+document.querySelectorAll("[data-net]").forEach(btn => btn.addEventListener("click", async () => {
+  if (S.busy) return;
+  S.network = btn.dataset.net;
+  if (S.doge) {
+    try { S.doge = await describeDoge(S.doge.priv, S.network); invalidateOutput(); clearStatus("genStatus"); }
+    catch (err) { setStatus("genStatus", err.message || String(err), "bad"); }
+  }
+  render();
+}));
+$("newKeyBtn").addEventListener("click", async () => {
+  if (S.busy || !S.libs) return;
+  S.busy = true; S.mode = "generate"; render();
+  try { await newKey(); clearStatus("genStatus"); }
+  catch (err) { setStatus("genStatus", err.message || String(err), "bad"); }
+  finally { S.busy = false; render(); }
+});
+$("revealBtn").addEventListener("click", () => { S.reveal = !S.reveal; render(); });
+$("copyAddr").addEventListener("click", async e => {
+  if (!S.doge) return;
+  await navigator.clipboard.writeText(S.doge.address).catch(() => {});
+  e.target.textContent = "✅ Copied!";
+  setTimeout(() => { e.target.textContent = "📋 Copy address"; }, 900);
+});
+$("noteInput").addEventListener("input", e => {
+  S.note = e.target.value;
+  if (S.note && !asciiOk(S.note)) setStatus("genStatus", "Use plain English letters, numbers, and punctuation.", "bad");
+  else clearStatus("genStatus");
+  invalidateOutput();
+  render();
+});
+$("makeBtn").addEventListener("click", async () => {
+  if (S.busy || !S.file || !S.doge) return;
+  S.mode = "generate";
+  await stamp();
+  if (S.output) { S.reached = Math.max(S.reached, 4); S.step = 4; render(); }
+});
+$("pngBtn").addEventListener("click", () => { if (S.output) download(S.output.blob, "quantummeme-proof.png"); });
+$("confirmJump").addEventListener("click", async () => {
+  if (!S.output || S.busy) return;
+  S.mode = "confirm";
+  try {
+    S.sawAttach = true;
+    S.step = 5;
+    await loadAndExtract(new File([S.output.blob], "quantummeme-proof.png", { type: "image/png" }));
+    await runCheck();
+  } catch (err) { setStatus("conStatus", err.message || String(err), "bad"); render(); }
+});
+document.body.addEventListener("click", e => {
+  const btn = e.target.closest("[data-copytarget]");
+  if (btn) copyFrom(btn.dataset.copytarget, btn);
+});
+$("conFile").addEventListener("change", async e => {
+  try { await loadAndExtract(e.target.files[0]); S.verdict = null; S.chain = null; clearStatus("conStatus"); render(); }
+  catch (err) { setStatus("conStatus", err.message || String(err), "bad"); }
+});
+bindDrop($("conDrop"), $("conFile"));
+async function runCheck() {
+  if (!S.inspected || S.busy) return;
+  S.busy = true; S.mode = "confirm"; render();
+  setStatus("conStatus", "Sniffing pixels and checking lattice math…", "info");
+  try {
+    S.verdict = await verifyProof(S.inspected.proof, S.inspected.imageData);
+    clearStatus("conStatus");
+    if (verdictPass(S.verdict)) burstDogeWords(8);
+    if ($("carrierInput").value.trim()) compareCarrier();
+    else S.chain = null;
+  } catch (err) { setStatus("conStatus", err.message || String(err), "bad"); }
+  finally { S.busy = false; render(); }
+}
+$("checkBtn").addEventListener("click", runCheck);
+document.querySelectorAll("[data-step]").forEach(btn => btn.addEventListener("click", () => {
+  const i = Number(btn.dataset.step);
+  if (S.busy || i > S.reached) return;
+  S.step = i;
+  render();
+}));
+$("stepBack").addEventListener("click", () => { if (S.step > 0 && !S.busy) { S.step--; render(); } });
+$("stepNext").addEventListener("click", () => {
+  if (S.busy || !canLeave(S.step)) return;
+  if (S.step === 0) S.learned = true;
+  if (S.step === 4) S.sawAttach = true;
+  S.reached = Math.max(S.reached, S.step + 1);
+  if (S.step < 5) S.step++;
+  render();
+});
+
+async function selfTest() {
+  const priv = new Uint8Array(32); priv[31] = 1;
+  const doge = await describeDoge(priv, "mainnet");
+  const expect = "DFpN6QqFfUm3gKNaxN6tNcab1FArL9cZLE";
+  if (doge.address !== expect) throw new Error("Address self-test failed. Got " + doge.address);
+  const test = await describeDoge(priv, "testnet");
+  if (test.address !== "TLeUZDGLWnyiJVFcp3m3M1782uBsGWa8uf") throw new Error("Testnet4 address self-test failed.");
+  $("selfTestLine").textContent = "";
+}
+
+async function boot() {
+  try {
+    if (!crypto?.subtle || !secp.utils?.randomPrivateKey) throw new Error("This browser is missing WebCrypto.");
+    await selfTest();
+    S.libs = true;
+    $("libPill").textContent = "Such ready! Keys stay in browser";
+    await newKey();
+  } catch (err) {
+    $("libPill").textContent = "Cryptography failed to load";
+    setStatus("genStatus", err.message || String(err), "bad");
+    $("selfTestLine").textContent = "The address check failed, so proof making is off.";
+  }
+  render();
+}
+boot();
+</script>
+</body>
+</html>
